@@ -101,6 +101,10 @@ class VoiceParser
 
     private function buildNote(string $text, ?Category $category, ?string $keyword): ?string
     {
+        if ($category?->is_fallback) {
+            return null;
+        }
+
         $keywords = $category?->keywords ?? [];
         usort($keywords, fn (string $left, string $right): int => mb_strlen($right) <=> mb_strlen($left));
         foreach ($keywords as $categoryKeyword) {
