@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\VoiceParseController;
 use Illuminate\Support\Facades\Route;
@@ -11,6 +12,7 @@ Route::get('/', [DashboardController::class, 'index'])->middleware(['auth', 'ver
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('transactions', TransactionController::class)->except(['show']);
     Route::post('voice/parse', VoiceParseController::class)->name('voice.parse');
+    Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
 });
 
 Route::middleware('auth')->group(function () {
