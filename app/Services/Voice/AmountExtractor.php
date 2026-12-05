@@ -44,18 +44,12 @@ class AmountExtractor
         foreach ($this->spans($this->tokenize($normalized)) as $span) {
             $value = $this->parseSpan($span);
 
-            if ($value === null) {
-                continue;
-            }
-
-            $amount = (int) round($value);
-
-            if ($amount <= 0 || $amount > self::MAX_AMOUNT) {
+            if ($value === null || $value <= 0 || $value > self::MAX_AMOUNT) {
                 continue;
             }
 
             $candidates[] = [
-                'amount' => $amount,
+                'amount' => (int) round($value),
                 'start' => $span[0]['start'],
                 'end' => $span[count($span) - 1]['end'],
                 'boosted' => $this->isBoosted($span),
@@ -302,7 +296,10 @@ class AmountExtractor
     }
 
     /**
-     * Group consecutive number-like tokens into candidate spans.
+     * Group consecutive number-like tokens into candidate spans. A span is closed
+     * as soon as a bare number follows a group that already carries a multiplier
+     * or a currency marker, so "25 ribu 2 orang" keeps the quantity out of the
+     * amount instead of summing both into 25.002.
      *
      * @param  list<array{text: string, start: int, end: int, kind: string, value: ?float, boost: bool}>  $tokens
      * @return list<list<array{text: string, start: int, end: int, kind: string, value: ?float, boost: bool}>>
@@ -311,18 +308,27 @@ class AmountExtractor
     {
         $spans = [];
         $current = [];
+        $count = count($tokens);
 
-        foreach ($tokens as $token) {
-            if (in_array($token['kind'], ['number', 'word', 'multiplier', 'currency'], true)) {
-                $current[] = $token;
+        for ($index = 0; $index < $count; $index++) {
+            $token = $tokens[$index];
+            $next = $tokens[$index + 1] ?? null;
+
+            if (! in_array($token['kind'], ['number', 'word', 'multiplier', 'currency'], true)) {
+                if ($current !== []) {
+                    $spans[] = $current;
+                    $current = [];
+                }
 
                 continue;
             }
 
-            if ($current !== []) {
+            if ($current !== [] && $this->startsNewSpan($current, $token, $next)) {
                 $spans[] = $current;
                 $current = [];
             }
+
+            $current[] = $token;
         }
 
         if ($current !== []) {
@@ -338,6 +344,75 @@ class AmountExtractor
 
             return false;
         }));
+    }
+
+    /**
+     * Decide whether a number-like token starts a new candidate instead of
+     * continuing the current one.
+     *
+     * @param  list<array{text: string, start: int, end: int, kind: string, value: ?float, boost: bool}>  $current
+     * @param  array{text: string, start: int, end: int, kind: string, value: ?float, boost: bool}  $token
+     * @param  array{text: string, start: int, end: int, kind: string, value: ?float, boost: bool}|null  $next
+     */
+    private function startsNewSpan(array $current, array $token, ?array $next): bool
+    {
+        $last = $current[count($current) - 1];
+
+        if ($last['kind'] === 'number' && $token['kind'] === 'number') {
+            return true;
+        }
+
+        return $this->hasMarker($current) && $this->isBareNumber($token, $next);
+    }
+
+    /**
+     * A span has a marker when it already holds a number and at least one
+     * multiplier or currency token.
+     *
+     * @param  list<array{text: string, start: int, end: int, kind: string, value: ?float, boost: bool}>  $span
+     */
+    private function hasMarker(array $span): bool
+    {
+        $hasNumber = false;
+        $hasMarker = false;
+
+        foreach ($span as $token) {
+            if (in_array($token['kind'], ['number', 'word'], true)) {
+                $hasNumber = true;
+            }
+
+            if ($token['kind'] === 'multiplier' || $token['kind'] === 'currency' || ($token['kind'] === 'number' && $token['boost'])) {
+                $hasMarker = true;
+            }
+        }
+
+        return $hasNumber && $hasMarker;
+    }
+
+    /**
+     * A bare number is one that does not form a scale group with the token that
+     * follows it ("lima ratus", "dua ribu" and "dua rupiah" continue a number).
+     *
+     * @param  array{text: string, start: int, end: int, kind: string, value: ?float, boost: bool}  $token
+     * @param  array{text: string, start: int, end: int, kind: string, value: ?float, boost: bool}|null  $next
+     */
+    private function isBareNumber(array $token, ?array $next): bool
+    {
+        if ($token['kind'] === 'number') {
+            return true;
+        }
+
+        if ($token['kind'] !== 'word' || ! isset(self::DIGIT_WORDS[$token['text']])) {
+            return false;
+        }
+
+        if ($next === null) {
+            return true;
+        }
+
+        return ! in_array($next['text'], ['puluh', 'ratus'], true)
+            && $next['kind'] !== 'multiplier'
+            && $next['kind'] !== 'currency';
     }
 
     /**
@@ -470,13 +545,15 @@ class AmountExtractor
      */
     private function parseSpokenDigits(array $span): ?float
     {
-        if (count($span) === 1 && $span[0]['kind'] === 'word' && $span[0]['text'] === 'seratus') {
+        $words = array_values(array_filter($span, fn (array $token): bool => $token['kind'] !== 'currency'));
+
+        if (count($words) === 1 && $words[0]['kind'] === 'word' && $words[0]['text'] === 'seratus') {
             return 100.0;
         }
 
         $digits = '';
 
-        foreach ($span as $token) {
+        foreach ($words as $token) {
             if ($token['kind'] === 'number') {
                 $digits .= (string) (int) round((float) $token['value']);
 

@@ -43,9 +43,35 @@ class AmountExtractorTest extends TestCase
             'decimal millions' => ['1,5 juta', 1500000, ''],
             'attached ribu suffix' => ['25rb', 25000, ''],
             'multiplier wins over earlier number' => ['beli 2 kopi 25 ribu', 25000, 'beli 2 kopi'],
+            'quantity after amount is not swallowed' => ['makan 25 ribu 2 orang', 25000, 'makan 2 orang'],
+            'quantity after written currency is not swallowed' => ['bayar 25.000 rupiah 2 gelas', 25000, 'bayar 2 gelas'],
+            'adjacent written numbers are separate candidates' => ['25.000 30.000', 30000, '25.000'],
+            'seratus with currency word' => ['seratus rupiah', 100, ''],
+            'seratus with currency word and description' => ['seratus rupiah beli 2', 100, 'beli 2'],
             'text without any number' => ['tanpa angka sama sekali', null, 'tanpa angka sama sekali'],
             'empty text' => ['', null, ''],
         ];
+    }
+
+    public function test_it_ignores_amounts_above_php_int_max_without_raising_a_warning(): void
+    {
+        $warnings = [];
+
+        set_error_handler(function (int $severity, string $message) use (&$warnings): bool {
+            $warnings[] = $message;
+
+            return true;
+        });
+
+        try {
+            $result = (new AmountExtractor)->extract('99999999999999999999');
+        } finally {
+            restore_error_handler();
+        }
+
+        $this->assertSame([], $warnings);
+        $this->assertNull($result['amount']);
+        $this->assertSame('99999999999999999999', $result['cleaned']);
     }
 
     #[DataProvider('matchedSnippets')]
@@ -63,6 +89,7 @@ class AmountExtractorTest extends TestCase
             'spoken phrase' => ['makan siang dua puluh lima ribu', 'dua puluh lima ribu'],
             'attached rupiah prefix' => ['beli kopi Rp25.000', 'Rp25.000'],
             'separated rupiah prefix' => ['Rp 573.355', 'Rp 573.355'],
+            'quantity after amount' => ['makan 25 ribu 2 orang', '25 ribu'],
             'no amount' => ['tanpa angka sama sekali', null],
         ];
     }
