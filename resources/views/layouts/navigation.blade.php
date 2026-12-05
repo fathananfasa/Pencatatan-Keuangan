@@ -29,11 +29,11 @@
                 </x-dropdown>
             </div>
 
-            <button @click="open = !open" class="grid h-10 w-10 place-items-center rounded-xl text-slate-500 hover:bg-slate-100 md:hidden" aria-label="Buka menu"><svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path :class="{ 'hidden': open, 'inline-flex': !open }" class="inline-flex" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6h16M4 12h16M4 18h16"/><path :class="{ 'hidden': !open, 'inline-flex': open }" class="hidden" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 6l12 12M6 18L18 6"/></svg></button>
+            <div class="flex items-center gap-2 md:hidden"><span class="text-sm font-semibold text-slate-600">{{ Auth::user()->name }}</span><button @click="open = !open" class="grid h-10 w-10 place-items-center rounded-xl text-slate-500 hover:bg-slate-100" aria-label="Buka menu"><svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path :class="{ 'hidden': open, 'inline-flex': !open }" class="inline-flex" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6h16M4 12h16M4 18h16"/><path :class="{ 'hidden': !open, 'inline-flex': open }" class="hidden" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 6l12 12M6 18L18 6"/></svg></button></div>
         </div>
     </div>
 
-    <div x-show="open" x-cloak class="border-t border-slate-100 bg-white px-4 py-4 md:hidden">
+    <div x-show="open" x-cloak class="absolute inset-x-0 z-50 border-t border-slate-100 bg-white px-4 py-4 shadow-lg md:hidden">
         <div class="grid gap-1">
             @foreach([['route' => 'dashboard', 'label' => 'Bulan ini'], ['route' => 'transactions.index', 'label' => 'Transaksi'], ['route' => 'reports.index', 'label' => 'Laporan'], ['route' => 'categories.index', 'label' => 'Kategori'], ['route' => 'profile.edit', 'label' => 'Profil']] as $item)
                 <a href="{{ route($item['route']) }}" class="rounded-xl px-4 py-3 text-sm font-semibold {{ request()->routeIs($item['route']) || ($item['route'] !== 'dashboard' && request()->routeIs(str_replace('.index', '.*', $item['route']))) ? 'bg-teal-50 text-teal-800' : 'text-slate-600 hover:bg-slate-50' }}">{{ $item['label'] }}</a>
