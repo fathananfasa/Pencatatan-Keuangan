@@ -101,8 +101,13 @@ class VoiceParser
 
     private function buildNote(string $text, ?Category $category, ?string $keyword): ?string
     {
-        foreach ($category?->keywords ?? [] as $categoryKeyword) {
+        $keywords = $category?->keywords ?? [];
+        usort($keywords, fn (string $left, string $right): int => mb_strlen($right) <=> mb_strlen($left));
+        foreach ($keywords as $categoryKeyword) {
             $text = preg_replace('/(?<![\pL\pN])'.preg_quote($categoryKeyword, '/').'(?!(?:[\pL\pN]))/iu', '', $text) ?? $text;
+        }
+        foreach (['masuk', 'terima', 'diterima', 'dapat', 'gaji', 'gajian', 'bonus', 'jual', 'jualan', 'omzet', 'refund', 'kiriman', 'transferan', 'cair', 'beli', 'sesuatu'] as $marker) {
+            $text = preg_replace('/(?<![\pL\pN])'.preg_quote($marker, '/').'(?!(?:[\pL\pN]))/iu', '', $text) ?? $text;
         }
         if ($keyword !== null) {
             $text = preg_replace('/(?<![\pL\pN])'.preg_quote($keyword, '/').'(?!(?:[\pL\pN]))/iu', '', $text) ?? $text;
