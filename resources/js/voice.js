@@ -1,3 +1,5 @@
+import Alpine from 'alpinejs';
+
 const money = (value) => new Intl.NumberFormat('id-ID').format(Number(value || 0));
 
 const voiceRecorder = () => ({
