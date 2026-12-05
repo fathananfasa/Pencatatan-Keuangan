@@ -74,7 +74,7 @@ class TransactionController extends Controller
 
     public function destroy(Request $request, Transaction $transaction): RedirectResponse
     {
-        $this->authorize('delete', $transaction);
+        Gate::authorize('delete', $transaction);
         $month = $transaction->occurred_at->format('Y-m');
         $transaction->delete();
 
