@@ -1,0 +1,507 @@
+<?php
+
+namespace App\Services\Voice;
+
+class AmountExtractor
+{
+    private const MAX_AMOUNT = 1_000_000_000_000;
+
+    private const DIGIT_WORDS = [
+        'nol' => 0,
+        'satu' => 1,
+        'dua' => 2,
+        'tiga' => 3,
+        'empat' => 4,
+        'lima' => 5,
+        'enam' => 6,
+        'tujuh' => 7,
+        'delapan' => 8,
+        'sembilan' => 9,
+    ];
+
+    private const MULTIPLIER_WORDS = [
+        'rb' => 1_000,
+        'ribu' => 1_000,
+        'seribu' => 1_000,
+        'jt' => 1_000_000,
+        'juta' => 1_000_000,
+        'sejuta' => 1_000_000,
+    ];
+
+    private const CURRENCY_WORDS = ['rp', 'rupiah', 'perak'];
+
+    /**
+     * Extract the amount from an Indonesian spoken transaction text.
+     *
+     * @return array{amount: ?int, cleaned: string, matched: ?string}
+     */
+    public function extract(string $text): array
+    {
+        [$normalized, $map] = $this->normalize($text);
+
+        $candidates = [];
+
+        foreach ($this->spans($this->tokenize($normalized)) as $span) {
+            $value = $this->parseSpan($span);
+
+            if ($value === null) {
+                continue;
+            }
+
+            $amount = (int) round($value);
+
+            if ($amount <= 0 || $amount > self::MAX_AMOUNT) {
+                continue;
+            }
+
+            $candidates[] = [
+                'amount' => $amount,
+                'start' => $span[0]['start'],
+                'end' => $span[count($span) - 1]['end'],
+                'boosted' => $this->isBoosted($span),
+            ];
+        }
+
+        if ($candidates === []) {
+            return ['amount' => null, 'cleaned' => $this->tidy($text), 'matched' => null];
+        }
+
+        $pool = array_values(array_filter($candidates, fn (array $candidate): bool => $candidate['boosted']));
+
+        if ($pool === []) {
+            $pool = $candidates;
+        }
+
+        $best = $pool[0];
+
+        foreach ($pool as $candidate) {
+            if ($candidate['amount'] >= $best['amount']) {
+                $best = $candidate;
+            }
+        }
+
+        $start = $map[$best['start']];
+        $end = $map[$best['end'] - 1] + 1;
+
+        return [
+            'amount' => $best['amount'],
+            'cleaned' => $this->tidy(mb_substr($text, 0, $start).' '.mb_substr($text, $end)),
+            'matched' => trim(mb_substr($text, $start, $end - $start)),
+        ];
+    }
+
+    /**
+     * Lowercase the text, replace everything except letters, digits, dots, commas
+     * and spaces with a space, collapse whitespace, and keep a map from every
+     * normalized character back to its position in the original string.
+     *
+     * @return array{0: string, 1: list<int>}
+     */
+    private function normalize(string $text): array
+    {
+        $characters = mb_str_split($text);
+        $normalized = [];
+        $map = [];
+        $previousWasSpace = true;
+
+        foreach ($characters as $index => $character) {
+            $lower = mb_strtolower($character);
+
+            if ($lower === '') {
+                continue;
+            }
+
+            if (preg_match('/^[\p{L}\p{N}.,]$/u', $lower) !== 1) {
+                if ($previousWasSpace) {
+                    continue;
+                }
+
+                $normalized[] = ' ';
+                $map[] = $index;
+                $previousWasSpace = true;
+
+                continue;
+            }
+
+            foreach (mb_str_split($lower) as $part) {
+                $normalized[] = $part;
+                $map[] = $index;
+            }
+
+            $previousWasSpace = false;
+        }
+
+        if ($normalized !== [] && end($normalized) === ' ') {
+            array_pop($normalized);
+            array_pop($map);
+        }
+
+        return [implode('', $normalized), $map];
+    }
+
+    /**
+     * @return list<array{text: string, start: int, end: int, kind: string, value: ?float, boost: bool}>
+     */
+    private function tokenize(string $normalized): array
+    {
+        $characters = mb_str_split($normalized);
+        $raw = [];
+        $length = count($characters);
+        $position = 0;
+
+        while ($position < $length) {
+            if ($characters[$position] === ' ') {
+                $position++;
+
+                continue;
+            }
+
+            $start = $position;
+
+            while ($position < $length && $characters[$position] !== ' ') {
+                $position++;
+            }
+
+            $raw[] = [
+                'text' => implode('', array_slice($characters, $start, $position - $start)),
+                'start' => $start,
+                'end' => $position,
+            ];
+        }
+
+        $tokens = [];
+        $count = count($raw);
+
+        for ($index = 0; $index < $count; $index++) {
+            $token = $raw[$index];
+            $text = $token['text'];
+
+            if ($text === 'sebelas') {
+                $tokens[] = $this->makeToken($token, 'number', 11.0);
+
+                continue;
+            }
+
+            if ($text !== 'nol' && isset(self::DIGIT_WORDS[$text]) && ($raw[$index + 1]['text'] ?? null) === 'belas') {
+                $value = 10 + self::DIGIT_WORDS[$text];
+                $merged = ['text' => (string) $value, 'start' => $token['start'], 'end' => $raw[$index + 1]['end']];
+
+                $tokens[] = $this->makeToken($merged, 'number', (float) $value);
+                $index++;
+
+                continue;
+            }
+
+            $numeric = $this->parseNumericToken($text);
+
+            if ($numeric !== null) {
+                $tokens[] = $this->makeToken($token, 'number', $numeric['value'], $numeric['boost']);
+
+                continue;
+            }
+
+            if (isset(self::MULTIPLIER_WORDS[$text])) {
+                $tokens[] = $this->makeToken($token, 'multiplier', (float) self::MULTIPLIER_WORDS[$text], true);
+
+                continue;
+            }
+
+            if (in_array($text, self::CURRENCY_WORDS, true) || preg_match('/^rp\.*$/', $text) === 1) {
+                $tokens[] = $this->makeToken($token, 'currency', null, true);
+
+                continue;
+            }
+
+            if (isset(self::DIGIT_WORDS[$text])) {
+                $tokens[] = $this->makeToken($token, 'word', (float) self::DIGIT_WORDS[$text]);
+
+                continue;
+            }
+
+            if ($text === 'seratus') {
+                $tokens[] = $this->makeToken($token, 'word', 100.0);
+
+                continue;
+            }
+
+            if ($text === 'sepuluh') {
+                $tokens[] = $this->makeToken($token, 'word', 10.0);
+
+                continue;
+            }
+
+            if ($text === 'puluh' || $text === 'ratus') {
+                $tokens[] = $this->makeToken($token, 'word', null);
+
+                continue;
+            }
+
+            $tokens[] = $this->makeToken($token, 'other', null);
+        }
+
+        return $tokens;
+    }
+
+    /**
+     * @param  array{text: string, start: int, end: int}  $token
+     * @return array{text: string, start: int, end: int, kind: string, value: ?float, boost: bool}
+     */
+    private function makeToken(array $token, string $kind, ?float $value, bool $boost = false): array
+    {
+        return [
+            'text' => $token['text'],
+            'start' => $token['start'],
+            'end' => $token['end'],
+            'kind' => $kind,
+            'value' => $value,
+            'boost' => $boost,
+        ];
+    }
+
+    /**
+     * Parse a written number such as "573.355", "25rb" or "Rp25.000".
+     *
+     * @return array{value: float, boost: bool}|null
+     */
+    private function parseNumericToken(string $text): ?array
+    {
+        $rest = $text;
+        $boost = false;
+
+        if (str_starts_with($rest, 'rp') && preg_match('/^\d/', substr($rest, 2)) === 1) {
+            $rest = substr($rest, 2);
+            $boost = true;
+        }
+
+        $rest = rtrim($rest, '.,');
+
+        if (preg_match('/^(\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d+)?)(rb|ribu|jt|juta|rupiah|perak)?$/', $rest, $matches) !== 1) {
+            return null;
+        }
+
+        $number = $matches[1];
+        $suffix = $matches[2] ?? '';
+
+        if (preg_match('/^\d{1,3}(?:[.,]\d{3})+$/', $number) === 1) {
+            $value = (float) preg_replace('/[.,]/', '', $number);
+        } else {
+            $value = (float) str_replace(',', '.', $number);
+        }
+
+        $multiplier = match ($suffix) {
+            'rb', 'ribu' => 1_000.0,
+            'jt', 'juta' => 1_000_000.0,
+            default => 1.0,
+        };
+
+        if ($suffix !== '') {
+            $boost = true;
+        }
+
+        return ['value' => $value * $multiplier, 'boost' => $boost];
+    }
+
+    /**
+     * Group consecutive number-like tokens into candidate spans.
+     *
+     * @param  list<array{text: string, start: int, end: int, kind: string, value: ?float, boost: bool}>  $tokens
+     * @return list<list<array{text: string, start: int, end: int, kind: string, value: ?float, boost: bool}>>
+     */
+    private function spans(array $tokens): array
+    {
+        $spans = [];
+        $current = [];
+
+        foreach ($tokens as $token) {
+            if (in_array($token['kind'], ['number', 'word', 'multiplier', 'currency'], true)) {
+                $current[] = $token;
+
+                continue;
+            }
+
+            if ($current !== []) {
+                $spans[] = $current;
+                $current = [];
+            }
+        }
+
+        if ($current !== []) {
+            $spans[] = $current;
+        }
+
+        return array_values(array_filter($spans, function (array $span): bool {
+            foreach ($span as $token) {
+                if (in_array($token['kind'], ['number', 'word', 'multiplier'], true)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }));
+    }
+
+    /**
+     * @param  list<array{text: string, start: int, end: int, kind: string, value: ?float, boost: bool}>  $span
+     */
+    private function isBoosted(array $span): bool
+    {
+        foreach ($span as $token) {
+            if ($token['boost']) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param  list<array{text: string, start: int, end: int, kind: string, value: ?float, boost: bool}>  $span
+     */
+    private function parseSpan(array $span): ?float
+    {
+        $hasNumber = false;
+        $hasWord = false;
+        $hasMultiplier = false;
+
+        foreach ($span as $token) {
+            if (in_array($token['kind'], ['number', 'word'], true)) {
+                $hasNumber = true;
+            }
+
+            if ($token['kind'] === 'word') {
+                $hasWord = true;
+            }
+
+            if ($token['kind'] === 'multiplier' || ($token['kind'] === 'number' && $token['boost'])) {
+                $hasMultiplier = true;
+            }
+
+            if ($token['kind'] === 'multiplier' && in_array($token['text'], ['seribu', 'sejuta'], true)) {
+                $hasNumber = true;
+            }
+        }
+
+        if (! $hasNumber) {
+            return null;
+        }
+
+        if ($hasMultiplier) {
+            return $this->parseGroups($span);
+        }
+
+        if (! $hasWord) {
+            $total = 0.0;
+
+            foreach ($span as $token) {
+                if ($token['kind'] === 'number') {
+                    $total += (float) $token['value'];
+                }
+            }
+
+            return $total;
+        }
+
+        return $this->parseSpokenDigits($span);
+    }
+
+    /**
+     * Parse a span that contains a multiplier (ribu/juta): every multiplier closes
+     * the current group, which is then multiplied and added to the total.
+     *
+     * @param  list<array{text: string, start: int, end: int, kind: string, value: ?float, boost: bool}>  $span
+     */
+    private function parseGroups(array $span): float
+    {
+        $total = 0.0;
+        $group = 0.0;
+        $count = count($span);
+
+        for ($index = 0; $index < $count; $index++) {
+            $token = $span[$index];
+
+            if ($token['kind'] === 'multiplier') {
+                $total += ($group == 0.0 ? 1.0 : $group) * (float) $token['value'];
+                $group = 0.0;
+
+                continue;
+            }
+
+            $isDigit = $token['kind'] === 'number'
+                || ($token['kind'] === 'word' && isset(self::DIGIT_WORDS[$token['text']]));
+
+            if ($isDigit) {
+                $value = (float) $token['value'];
+                $next = $span[$index + 1] ?? null;
+
+                if ($next !== null && $next['kind'] === 'word' && $next['text'] === 'puluh') {
+                    $value *= 10;
+                    $index++;
+                } elseif ($next !== null && $next['kind'] === 'word' && $next['text'] === 'ratus') {
+                    $value *= 100;
+                    $index++;
+                }
+
+                $group += $value;
+
+                continue;
+            }
+
+            if ($token['kind'] !== 'word') {
+                continue;
+            }
+
+            $group += match ($token['text']) {
+                'seratus' => 100.0,
+                'sepuluh' => 10.0,
+                'puluh' => 10.0,
+                'ratus' => 100.0,
+                default => (float) ($token['value'] ?? 0.0),
+            };
+        }
+
+        return $total + $group;
+    }
+
+    /**
+     * Parse a span without any multiplier by concatenating the spoken digits,
+     * dropping the "puluh"/"ratus" words ("lima ratus tujuh tiga" -> "573").
+     *
+     * @param  list<array{text: string, start: int, end: int, kind: string, value: ?float, boost: bool}>  $span
+     */
+    private function parseSpokenDigits(array $span): ?float
+    {
+        if (count($span) === 1 && $span[0]['kind'] === 'word' && $span[0]['text'] === 'seratus') {
+            return 100.0;
+        }
+
+        $digits = '';
+
+        foreach ($span as $token) {
+            if ($token['kind'] === 'number') {
+                $digits .= (string) (int) round((float) $token['value']);
+
+                continue;
+            }
+
+            if ($token['kind'] !== 'word') {
+                continue;
+            }
+
+            $digits .= match ($token['text']) {
+                'seratus' => '1',
+                'sepuluh' => '10',
+                'puluh', 'ratus' => '',
+                default => (string) (int) $token['value'],
+            };
+        }
+
+        return $digits === '' ? null : (float) $digits;
+    }
+
+    private function tidy(string $text): string
+    {
+        $text = trim((string) preg_replace('/\s+/u', ' ', $text));
+
+        return preg_match('/[\p{L}\p{N}]/u', $text) === 1 ? $text : '';
+    }
+}
