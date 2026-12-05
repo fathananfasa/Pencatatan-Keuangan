@@ -359,7 +359,7 @@ class AmountExtractor
         $last = $current[count($current) - 1];
 
         if ($last['kind'] === 'number' && $token['kind'] === 'number') {
-            return true;
+            return $this->isBareNumber($token, $next);
         }
 
         return $this->hasMarker($current) && $this->isBareNumber($token, $next);
@@ -391,7 +391,9 @@ class AmountExtractor
 
     /**
      * A bare number is one that does not form a scale group with the token that
-     * follows it ("lima ratus", "dua ribu" and "dua rupiah" continue a number).
+     * follows it. "lima ratus", "dua ribu", "dua rupiah" and "500rb" continue a
+     * number, so composite dictation such as "1jt 500rb" stays a single amount,
+     * while a quantity after it ("25 ribu 2 orang") does not.
      *
      * @param  array{text: string, start: int, end: int, kind: string, value: ?float, boost: bool}  $token
      * @param  array{text: string, start: int, end: int, kind: string, value: ?float, boost: bool}|null  $next
@@ -399,7 +401,13 @@ class AmountExtractor
     private function isBareNumber(array $token, ?array $next): bool
     {
         if ($token['kind'] === 'number') {
-            return true;
+            if ($token['boost']) {
+                return false;
+            }
+
+            return $next === null
+                || ($next['kind'] !== 'multiplier'
+                    && ! in_array($next['text'], ['puluh', 'ratus'], true));
         }
 
         if ($token['kind'] !== 'word' || ! isset(self::DIGIT_WORDS[$token['text']])) {
@@ -555,7 +563,13 @@ class AmountExtractor
 
         foreach ($words as $token) {
             if ($token['kind'] === 'number') {
-                $digits .= (string) (int) round((float) $token['value']);
+                $value = (float) $token['value'];
+
+                if (! is_finite($value) || $value > self::MAX_AMOUNT) {
+                    return null;
+                }
+
+                $digits .= (string) (int) round($value);
 
                 continue;
             }

@@ -48,12 +48,18 @@ class AmountExtractorTest extends TestCase
             'adjacent written numbers are separate candidates' => ['25.000 30.000', 30000, '25.000'],
             'seratus with currency word' => ['seratus rupiah', 100, ''],
             'seratus with currency word and description' => ['seratus rupiah beli 2', 100, 'beli 2'],
+            'composite digit multipliers' => ['1jt 500rb', 1500000, ''],
+            'composite spoken multipliers' => ['1 juta 500 ribu', 1500000, ''],
+            'composite millions and thousands' => ['7 juta 250 ribu', 7250000, ''],
+            'composite digit and spoken hundreds' => ['1 juta 2 ratus ribu', 1200000, ''],
+            'hundreds after a thousand group' => ['25 ribu 2 ratus', 25200, ''],
             'text without any number' => ['tanpa angka sama sekali', null, 'tanpa angka sama sekali'],
             'empty text' => ['', null, ''],
         ];
     }
 
-    public function test_it_ignores_amounts_above_php_int_max_without_raising_a_warning(): void
+    #[DataProvider('unsafeNumbers')]
+    public function test_it_ignores_unsafe_numbers_without_raising_a_warning(string $input): void
     {
         $warnings = [];
 
@@ -64,14 +70,25 @@ class AmountExtractorTest extends TestCase
         });
 
         try {
-            $result = (new AmountExtractor)->extract('99999999999999999999');
+            $result = (new AmountExtractor)->extract($input);
         } finally {
             restore_error_handler();
         }
 
         $this->assertSame([], $warnings);
         $this->assertNull($result['amount']);
-        $this->assertSame('99999999999999999999', $result['cleaned']);
+        $this->assertSame($input, $result['cleaned']);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function unsafeNumbers(): array
+    {
+        return [
+            'above php int max' => ['99999999999999999999'],
+            'above php int max with a spoken word' => ['99999999999999999999 seratus'],
+        ];
     }
 
     #[DataProvider('matchedSnippets')]
