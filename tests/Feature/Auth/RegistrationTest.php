@@ -31,5 +31,6 @@ class RegistrationTest extends TestCase
 
         $user = User::query()->where('email', 'test@example.com')->firstOrFail();
         $this->assertSame(12, $user->categories()->count());
+        $this->assertSame(0, $user->transactions()->count());
     }
 }
