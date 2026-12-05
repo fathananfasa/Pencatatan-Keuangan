@@ -1,3 +1,12 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer components {
+    .card { @apply rounded-3xl border border-slate-200 bg-white shadow-sm; }
+    .btn-primary { @apply rounded-xl bg-teal-700 px-5 py-3 text-sm font-semibold text-white hover:bg-teal-800; }
+    .input-rupiah { @apply rounded-xl border-slate-200 text-lg font-semibold focus:border-teal-500 focus:ring-teal-500; }
+    .chart-frame { @apply mx-auto h-56 w-full max-w-xs; }
+    .legend-dot { @apply inline-block h-3 w-3 rounded-full; }
+    .pill { @apply rounded-full px-2 py-1 text-xs font-semibold; }
+}

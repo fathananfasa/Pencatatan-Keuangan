@@ -12,9 +12,10 @@
 
                 <!-- Navigation Links -->
                 <div class="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex">
-                    <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
-                        {{ __('Dashboard') }}
-                    </x-nav-link>
+                    <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">{{ __('Bulan ini') }}</x-nav-link>
+                    <x-nav-link :href="route('transactions.index')" :active="request()->routeIs('transactions.*')">{{ __('Transaksi') }}</x-nav-link>
+                    <x-nav-link :href="route('reports.index')" :active="request()->routeIs('reports.*')">{{ __('Laporan') }}</x-nav-link>
+                    <x-nav-link :href="route('categories.index')" :active="request()->routeIs('categories.*')">{{ __('Kategori') }}</x-nav-link>
                 </div>
             </div>
 
@@ -97,4 +98,18 @@
             </div>
         </div>
     </div>
+
+    <nav class="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur md:hidden" aria-label="Navigasi utama">
+        @foreach([
+            ['route' => 'dashboard', 'label' => 'Bulan ini', 'icon' => '⌂'],
+            ['route' => 'transactions.index', 'label' => 'Transaksi', 'icon' => '＋'],
+            ['route' => 'reports.index', 'label' => 'Laporan', 'icon' => '◔'],
+            ['route' => 'categories.index', 'label' => 'Kategori', 'icon' => '≡'],
+        ] as $item)
+            <a href="{{ route($item['route']) }}" class="flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold {{ request()->routeIs($item['route']) || ($item['route'] !== 'dashboard' && request()->routeIs(str_replace('.index', '.*', $item['route']))) ? 'text-teal-700' : 'text-slate-400 hover:text-teal-600' }}">
+                <span class="text-xl leading-none" aria-hidden="true">{{ $item['icon'] }}</span>
+                <span>{{ $item['label'] }}</span>
+            </a>
+        @endforeach
+    </nav>
 </nav>
