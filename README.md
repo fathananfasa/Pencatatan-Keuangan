@@ -1,58 +1,105 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Moneyflow
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Moneyflow adalah aplikasi laporan keuangan pribadi berbasis Laravel yang membantu pengguna mencatat pemasukan dan pengeluaran melalui ketikan atau suara, lalu memahami pola pengeluaran bulanan.
 
-## About Laravel
+## Fitur
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- Pencatatan pemasukan dan pengeluaran secara manual.
+- Input suara bahasa Indonesia (`id-ID`) dengan kartu konfirmasi sebelum disimpan.
+- Parser nominal, tanggal, jenis transaksi, kategori, dan catatan.
+- Dua belas kategori bawaan serta kategori custom dengan sinonim.
+- Dashboard bulanan dengan saldo, transaksi terbaru, dan grafik Chart.js.
+- Laporan pemasukan/pengeluaran per kategori dengan perbandingan bulan sebelumnya.
+- Navigasi mobile dan manifest PWA.
+- Isolasi data dan otorisasi per pengguna.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Prasyarat
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- PHP 8.3 atau lebih baru.
+- Composer.
+- PostgreSQL 18 atau kompatibel.
+- Node.js 20 atau lebih baru dan npm.
+- Ekstensi PHP yang dibutuhkan Laravel, termasuk `pdo_pgsql` untuk PostgreSQL.
 
-## Learning Laravel
+## Instalasi
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+1. Clone repository lalu masuk ke direktori proyek.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+2. Install dependency PHP dan JavaScript:
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+   ```bash
+   composer install
+   npm install
+   ```
 
-## Agentic Development
+3. Buat file konfigurasi lokal tanpa membagikan isinya:
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
 
-```bash
-composer require laravel/boost --dev
+   Di Windows, salin `.env.example` menjadi `.env` secara manual bila `cp` tidak tersedia.
 
-php artisan boost:install
+4. Buat database PostgreSQL secara lokal, lalu isi konfigurasi database di `.env`. Contoh nilai yang aman untuk dokumentasi:
+
+   ```dotenv
+   DB_CONNECTION=pgsql
+   DB_HOST=127.0.0.1
+   DB_PORT=5432
+   DB_DATABASE=moneyflow
+   DB_USERNAME=postgres
+   DB_PASSWORD=
+   ```
+
+   `DB_PASSWORD` di atas sengaja kosong sebagai contoh. Jangan menaruh password nyata, token, atau credential di README, commit, issue, atau chat.
+
+5. Jalankan migration dan seeder:
+
+   ```bash
+   php artisan migrate --seed
+   ```
+
+6. Build frontend:
+
+   ```bash
+   npm run build
+   ```
+
+7. Jalankan aplikasi:
+
+   ```bash
+   php artisan serve
+   ```
+
+   Untuk pengembangan frontend dengan hot reload, gunakan `npm run dev` di terminal terpisah.
+
+## Input suara
+
+Input suara memakai Web Speech API browser dan tidak membutuhkan API key. Gunakan Chrome, Edge, atau Safari modern. Browser biasanya mensyaratkan HTTPS atau `localhost` agar mikrofon dapat digunakan.
+
+Setelah berbicara, selalu periksa nominal, kategori, tanggal, dan catatan pada kartu konfirmasi sebelum menyimpan.
+
+## Meningkatkan pengenalan kategori
+
+Buka halaman **Kategori**, pilih kategori yang sesuai, lalu tambahkan sinonim yang sering kamu ucapkan. Pisahkan sinonim dengan koma, misalnya:
+
+```text
+kucing, makanan kucing, vet
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Sinonim akan dinormalisasi menjadi huruf kecil dan digunakan oleh parser voice.
 
-## Contributing
+## Pengujian dan pemeriksaan
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```bash
+php artisan test
+vendor/bin/pint --test
+npm run build
+```
 
-## Code of Conduct
+Pengembangan saat ini menggunakan SQLite untuk test otomatis. PostgreSQL tetap menjadi database target aplikasi dan perlu diverifikasi pada mesin lokal setelah role serta database PostgreSQL dikonfigurasi.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Lisensi
 
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Moneyflow menggunakan lisensi MIT.
