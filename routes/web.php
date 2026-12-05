@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
@@ -13,6 +14,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('transactions', TransactionController::class)->except(['show']);
     Route::post('voice/parse', VoiceParseController::class)->name('voice.parse');
     Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::resource('categories', CategoryController::class)->except(['show', 'create', 'edit']);
 });
 
 Route::middleware('auth')->group(function () {
