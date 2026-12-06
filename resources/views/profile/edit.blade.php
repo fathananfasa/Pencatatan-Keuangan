@@ -24,6 +24,17 @@
                     @include('profile.partials.delete-user-form')
                 </div>
             </div>
+
+            <div class="flex items-center justify-between gap-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+                <div>
+                    <h3 class="font-semibold text-slate-900">Keluar dari akun</h3>
+                    <p class="mt-1 text-sm text-slate-500">Akhiri sesi ini di perangkat ini.</p>
+                </div>
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="rounded-xl border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-600 hover:bg-rose-50">Keluar</button>
+                </form>
+            </div>
         </div>
     </div>
 </x-app-layout>
