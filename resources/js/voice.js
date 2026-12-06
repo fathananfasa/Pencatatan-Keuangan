@@ -6,9 +6,14 @@ const voiceRecorder = () => ({
     supported: Boolean(window.SpeechRecognition || window.webkitSpeechRecognition),
     status: 'idle',
     transcript: '',
+    interimTranscript: '',
     result: null,
     form: { category_id: '', amount: '', occurred_at: '', note: '' },
     error: '',
+    recognition: null,
+    finalTranscript: '',
+    stopRequested: false,
+    restartAttempts: 0,
 
     start() {
         if (!this.supported) {
@@ -17,24 +22,121 @@ const voiceRecorder = () => ({
             return;
         }
 
+        if (this.status === 'listening') return;
+
+        this.finalTranscript = '';
+        this.interimTranscript = '';
+        this.transcript = '';
+        this.result = null;
+        this.error = '';
+        this.stopRequested = false;
+        this.restartAttempts = 0;
+        this.status = 'listening';
+        this.listen();
+    },
+
+    listen() {
         const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
         const recognition = new Recognition();
+        this.recognition = recognition;
         recognition.lang = 'id-ID';
-        recognition.interimResults = false;
+        recognition.continuous = true;
+        recognition.interimResults = true;
         recognition.maxAlternatives = 1;
-        recognition.onstart = () => { this.status = 'listening'; this.error = ''; };
+
+        recognition.onstart = () => {
+            if (!this.stopRequested) this.status = 'listening';
+        };
+
         recognition.onresult = (event) => {
-            this.transcript = event.results[0][0].transcript;
-            this.parse();
+            if (this.status !== 'listening') return;
+
+            let interim = '';
+
+            for (let index = event.resultIndex; index < event.results.length; index++) {
+                const text = event.results[index][0].transcript;
+                if (event.results[index].isFinal) {
+                    this.finalTranscript += `${text} `;
+                } else {
+                    interim += text;
+                }
+            }
+
+            this.interimTranscript = interim.trim();
+            this.transcript = `${this.finalTranscript} ${this.interimTranscript}`.trim();
         };
-        recognition.onerror = () => {
-            this.status = 'error';
-            this.error = 'Suara tidak terdengar. Coba lagi atau ketik manual.';
+
+        recognition.onerror = (event) => {
+            if (['not-allowed', 'service-not-allowed', 'audio-capture'].includes(event.error)) {
+                this.stopRequested = true;
+                this.status = 'error';
+                this.error = 'Mikrofon tidak bisa digunakan. Izinkan akses mikrofon atau gunakan catatan manual.';
+            }
         };
+
         recognition.onend = () => {
-            if (this.status === 'listening') this.status = 'idle';
+            if (this.stopRequested || this.status !== 'listening') {
+                this.finish();
+
+                return;
+            }
+
+            if (this.restartAttempts < 4) {
+                this.restartAttempts++;
+                setTimeout(() => {
+                    if (this.stopRequested) return;
+
+                    try {
+                        recognition.start();
+                    } catch {
+                        this.finish();
+                    }
+                }, 250);
+
+                return;
+            }
+
+            this.finish();
         };
-        recognition.start();
+
+        try {
+            recognition.start();
+        } catch {
+            this.status = 'error';
+            this.error = 'Mikrofon belum bisa dimulai. Coba lagi atau gunakan catatan manual.';
+        }
+    },
+
+    stop() {
+        this.stopRequested = true;
+
+        if (this.recognition) {
+            try {
+                this.recognition.stop();
+            } catch {
+                this.finish();
+            }
+
+            return;
+        }
+
+        this.finish();
+    },
+
+    finish() {
+        if (this.status !== 'listening') return;
+
+        this.transcript = `${this.finalTranscript} ${this.interimTranscript}`.trim();
+        this.recognition = null;
+
+        if (!this.transcript) {
+            this.status = 'idle';
+            this.error = 'Tidak ada suara yang terekam. Coba lagi atau catat manual.';
+
+            return;
+        }
+
+        this.parse();
     },
 
     async parse() {
@@ -78,7 +180,23 @@ const voiceRecorder = () => ({
     },
 
     cancel() {
-        this.status = 'idle'; this.transcript = ''; this.result = null; this.error = '';
+        this.stopRequested = true;
+
+        if (this.recognition) {
+            try {
+                this.recognition.abort();
+            } catch {
+                // The session is already closed.
+            }
+        }
+
+        this.recognition = null;
+        this.finalTranscript = '';
+        this.interimTranscript = '';
+        this.status = 'idle';
+        this.transcript = '';
+        this.result = null;
+        this.error = '';
     },
 });
 
