@@ -379,9 +379,8 @@ class AmountExtractor
      */
     private function isThousandGroupPair(array $last, array $token): bool
     {
-        return $this->isPlainDigitGroup($last)
+        return ($this->isPlainDigitGroup($last) || $this->isFormattedThousandsGroup($last))
             && $this->isPlainDigitGroup($token)
-            && mb_strlen($last['text']) <= 3
             && mb_strlen($token['text']) === 3;
     }
 
@@ -393,6 +392,18 @@ class AmountExtractor
         return $token['kind'] === 'number'
             && $token['boost'] === false
             && preg_match('/^\d{1,3}$/', $token['text']) === 1;
+    }
+
+    /**
+     * A written thousand such as "10.435" or "1,250,000".
+     *
+     * @param  array{text: string, start: int, end: int, kind: string, value: ?float, boost: bool}  $token
+     */
+    private function isFormattedThousandsGroup(array $token): bool
+    {
+        return $token['kind'] === 'number'
+            && $token['boost'] === false
+            && preg_match('/^\d{1,3}(?:[.,]\d{3})+$/', $token['text']) === 1;
     }
 
     /**
@@ -410,17 +421,23 @@ class AmountExtractor
             return null;
         }
 
+        $first = $groups[0];
+
+        if (! $this->isPlainDigitGroup($first) && ! $this->isFormattedThousandsGroup($first)) {
+            return null;
+        }
+
         foreach ($groups as $index => $group) {
-            if (! $this->isPlainDigitGroup($group)) {
-                return null;
+            if ($index === 0) {
+                continue;
             }
 
-            if ($index > 0 && mb_strlen($group['text']) !== 3) {
+            if (! $this->isPlainDigitGroup($group) || mb_strlen($group['text']) !== 3) {
                 return null;
             }
         }
 
-        $digits = implode('', array_map(fn (array $group): string => $group['text'], $groups));
+        $digits = implode('', array_map(fn (array $group): string => (string) preg_replace('/[.,]/', '', $group['text']), $groups));
 
         return (float) $digits;
     }

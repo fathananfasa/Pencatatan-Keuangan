@@ -40,6 +40,8 @@ class AmountExtractorTest extends TestCase
             'space separated thousands from speech recognition' => ['573 355', 573355, ''],
             'space separated thousands with rupiah prefix' => ['Rp 573 355', 573355, ''],
             'space separated millions from speech recognition' => ['1 250 000', 1250000, ''],
+            'written thousands followed by speech group' => ['10.435 536', 10435536, ''],
+            'written thousands with surrounding words' => ['gaji masuk 10.435 536', 10435536, 'gaji masuk'],
             'dot thousand separators' => ['573.355', 573355, ''],
             'rupiah prefix separated by space' => ['Rp 573.355', 573355, ''],
             'rupiah prefix attached to amount' => ['beli kopi Rp25.000', 25000, 'beli kopi'],

@@ -52,6 +52,7 @@ class VoiceParserTest extends TestCase
             'note' => ['makan 25 ribu pagi tadi', 'expense', 'Makan & Minum', 25000, 'pagi'],
             'gaji' => ['gaji 5 juta', 'income', 'Gaji', 5000000, null],
             'transfer' => ['dapat transferan 200rb', 'income', 'Transfer Masuk', 200000, null],
+            'asr written millions with speech group' => ['gaji masuk 10.435 536', 'income', 'Gaji', 10435536, null],
             'income fallback' => ['dapat uang belanja 500rb', 'income', 'Lain Masuk', 500000, null],
             'expense fallback' => ['beli sesuatu 10 ribu', 'expense', 'Lain-lain', 10000, null],
         ];
