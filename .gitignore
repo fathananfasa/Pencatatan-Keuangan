@@ -25,7 +25,7 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
-.impeccable
-.claude
-.factory
-.agents
+/.impeccable
+/.claude
+/.factory
+/.agents
