@@ -1,45 +1,64 @@
-<div class="hidden border-b border-slate-200/80 bg-white/90 shadow-[0_1px_0_rgba(15,118,110,0.04)] backdrop-blur md:block">
-    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div class="flex h-[4.5rem] items-center justify-between">
-            <div class="flex items-center gap-10">
-                <a href="{{ route('dashboard') }}" class="group flex items-center gap-3">
-                    <span class="grid h-10 w-10 place-items-center rounded-2xl bg-teal-700 text-lg font-bold text-white shadow-lg shadow-teal-900/15 transition group-hover:-rotate-3">M</span>
-                    <span class="text-lg font-bold tracking-tight text-slate-900">Moneyflow</span>
-                </a>
-                <div class="flex items-center gap-1">
-                    @foreach([
-                        ['route' => 'dashboard', 'label' => 'Bulan ini'],
-                        ['route' => 'transactions.index', 'label' => 'Transaksi'],
-                        ['route' => 'reports.index', 'label' => 'Laporan'],
-                        ['route' => 'categories.index', 'label' => 'Kategori'],
-                    ] as $item)
-                        <a href="{{ route($item['route']) }}" class="rounded-xl px-3 py-2 text-sm font-semibold transition {{ request()->routeIs($item['route']) || ($item['route'] !== 'dashboard' && request()->routeIs(str_replace('.index', '.*', $item['route']))) ? 'bg-teal-50 text-teal-800' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900' }}">{{ $item['label'] }}</a>
-                    @endforeach
-                </div>
-            </div>
+@php
+    $navigation = [
+        ['route' => 'dashboard', 'label' => 'Bulan ini', 'icon' => 'home', 'pattern' => 'dashboard'],
+        ['route' => 'transactions.index', 'label' => 'Transaksi', 'icon' => 'receipt', 'pattern' => 'transactions.*'],
+        ['route' => 'reports.index', 'label' => 'Laporan', 'icon' => 'chart', 'pattern' => 'reports.*'],
+        ['route' => 'categories.index', 'label' => 'Kategori', 'icon' => 'tags', 'pattern' => 'categories.*'],
+    ];
+@endphp
 
-            <div class="flex items-center gap-3">
-                <span class="hidden text-sm text-slate-500 lg:block">{{ Auth::user()->name }}</span>
-                <x-dropdown align="right" width="48">
-                    <x-slot name="trigger"><button class="grid h-10 w-10 place-items-center rounded-xl bg-teal-50 text-sm font-bold text-teal-800 transition hover:bg-teal-100 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2" aria-label="Buka menu pengguna">{{ mb_strtoupper(mb_substr(Auth::user()->name, 0, 1)) }}</button></x-slot>
-                    <x-slot name="content">
-                        <x-dropdown-link :href="route('profile.edit')">Profil</x-dropdown-link>
-                        <form method="POST" action="{{ route('logout') }}">@csrf<button type="submit" class="block w-full px-4 py-2 text-start text-sm leading-5 text-slate-700 transition hover:bg-slate-100 focus:bg-slate-100 focus:outline-none">Keluar</button></form>
-                    </x-slot>
-                </x-dropdown>
-            </div>
+<header class="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur">
+    <div class="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-6 px-4 sm:px-6 lg:px-8">
+        <div class="flex min-w-0 items-center gap-8">
+            <a href="{{ route('dashboard') }}" class="flex shrink-0 items-center gap-2.5 rounded-[12px]">
+                <span class="grid h-9 w-9 place-items-center rounded-[12px] bg-primary-soft font-display text-base font-semibold text-[#5F4D96]">M</span>
+                <span class="font-display text-lg font-semibold tracking-tight text-ink">Moneyflow</span>
+            </a>
+
+            <nav class="hidden items-center gap-1 md:flex" aria-label="Navigasi utama">
+                @foreach($navigation as $item)
+                    @php($isActive = request()->routeIs($item['pattern']))
+                    <a href="{{ route($item['route']) }}" @if($isActive) aria-current="page" @endif class="nav-pill {{ $isActive ? 'nav-pill-active' : 'nav-pill-idle' }}">{{ $item['label'] }}</a>
+                @endforeach
+            </nav>
+        </div>
+
+        <div class="flex shrink-0 items-center gap-3">
+            <span class="hidden text-sm font-semibold text-ink-muted lg:block">{{ Auth::user()->name }}</span>
+            <x-dropdown align="right" width="48">
+                <x-slot name="trigger">
+                    <button class="grid h-10 w-10 place-items-center rounded-[12px] bg-primary-soft font-display text-sm font-semibold text-[#5F4D96] transition hover:bg-lavender focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2" aria-label="Buka menu pengguna">
+                        {{ mb_strtoupper(mb_substr(Auth::user()->name, 0, 1)) }}
+                    </button>
+                </x-slot>
+                <x-slot name="content">
+                    <div class="border-b border-line px-4 py-3 lg:hidden">
+                        <p class="truncate font-display text-sm font-semibold text-ink">{{ Auth::user()->name }}</p>
+                        <p class="mt-0.5 truncate text-xs text-ink-muted">{{ Auth::user()->email }}</p>
+                    </div>
+                    <x-dropdown-link :href="route('profile.edit')" class="flex items-center gap-2.5"><x-icon name="user" class="h-4 w-4" /> Profil</x-dropdown-link>
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" class="flex w-full items-center gap-2.5 px-4 py-2 text-start text-sm leading-5 text-ink transition hover:bg-surface-muted focus:bg-surface-muted focus:outline-none">
+                            <x-icon name="logout" class="h-4 w-4" /> Keluar
+                        </button>
+                    </form>
+                </x-slot>
+            </x-dropdown>
         </div>
     </div>
-</div>
+</header>
 
-<nav class="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur md:hidden" aria-label="Navigasi utama">
-    @foreach([
-        ['route' => 'dashboard', 'label' => 'Bulan ini', 'icon' => '⌂', 'pattern' => 'dashboard'],
-        ['route' => 'transactions.index', 'label' => 'Transaksi', 'icon' => '＋', 'pattern' => 'transactions.*'],
-        ['route' => 'reports.index', 'label' => 'Laporan', 'icon' => '◔', 'pattern' => 'reports.*'],
-        ['route' => 'categories.index', 'label' => 'Kategori', 'icon' => '≡', 'pattern' => 'categories.*'],
-        ['route' => 'profile.edit', 'label' => 'Profil', 'icon' => '◯', 'pattern' => 'profile.*'],
-    ] as $item)
-        <a href="{{ route($item['route']) }}" class="flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold {{ request()->routeIs($item['pattern']) ? 'text-teal-700' : 'text-slate-400 hover:text-teal-600' }}"><span class="text-xl leading-none" aria-hidden="true">{{ $item['icon'] }}</span><span>{{ $item['label'] }}</span></a>
-    @endforeach
+<nav class="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 shadow-[0_-12px_40px_-24px_rgba(72,68,81,0.45)] backdrop-blur md:hidden" aria-label="Navigasi utama">
+    <div class="mx-auto grid max-w-md grid-cols-4 gap-1 px-2 pb-[calc(env(safe-area-inset-bottom)+0.35rem)] pt-1.5">
+        @foreach($navigation as $item)
+            @php($isActive = request()->routeIs($item['pattern']))
+            <a href="{{ route($item['route']) }}" @if($isActive) aria-current="page" @endif class="flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-[14px] text-[11px] transition">
+                <span class="grid h-8 w-12 place-items-center rounded-full transition {{ $isActive ? 'bg-primary-soft text-[#5F4D96]' : 'text-ink-muted' }}">
+                    <x-icon :name="$item['icon']" class="h-5 w-5" />
+                </span>
+                <span class="{{ $isActive ? 'font-semibold text-[#5F4D96]' : 'font-medium text-ink-muted' }}">{{ $item['label'] }}</span>
+            </a>
+        @endforeach
+    </div>
 </nav>

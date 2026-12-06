@@ -31,6 +31,11 @@ class TransactionController extends Controller
             'month' => $month,
             'type' => $type,
             'categories' => $user->categories()->active()->get(),
+            'monthOptions' => collect(range(0, 5))->mapWithKeys(function (int $offset): array {
+                $date = now('Asia/Jakarta')->startOfMonth()->subMonths($offset);
+
+                return [$date->format('Y-m') => $date->translatedFormat('F Y')];
+            }),
             'summary' => [
                 'income' => (clone $monthTransactions)->where('type', 'income')->sum('amount'),
                 'expense' => (clone $monthTransactions)->where('type', 'expense')->sum('amount'),

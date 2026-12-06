@@ -1,7 +1,17 @@
 <x-app-layout>
-    <x-slot name="header"><h2 class="text-xl font-semibold text-slate-900">Ubah transaksi</h2></x-slot>
-    <div class="mx-auto grid max-w-2xl gap-6 px-4 py-8 sm:px-6">
-        <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+    <x-slot name="header">
+        <x-page-header eyebrow="Catatan" title="Ubah transaksi">
+            <x-slot:actions>
+                <a href="{{ route('transactions.index') }}" class="btn-quiet">
+                    <x-icon name="arrow-left" class="h-4 w-4" />
+                    Kembali
+                </a>
+            </x-slot:actions>
+        </x-page-header>
+    </x-slot>
+
+    <div class="mx-auto max-w-2xl">
+        <div class="card p-6 sm:p-8">
             @include('transactions._form')
         </div>
     </div>

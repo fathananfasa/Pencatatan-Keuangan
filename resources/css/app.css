@@ -2,11 +2,134 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+    :root {
+        color-scheme: light;
+    }
+
+    body {
+        @apply bg-canvas font-sans text-ink antialiased;
+    }
+
+    ::selection {
+        @apply bg-primary-soft text-ink;
+    }
+
+    :focus-visible {
+        @apply outline-none ring-2 ring-primary ring-offset-2 ring-offset-canvas;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+}
+
 @layer components {
-    .card { @apply rounded-3xl border border-slate-200 bg-white shadow-sm; }
-    .btn-primary { @apply rounded-xl bg-teal-700 px-5 py-3 text-sm font-semibold text-white hover:bg-teal-800; }
-    .input-rupiah { @apply rounded-xl border-slate-200 text-lg font-semibold focus:border-teal-500 focus:ring-teal-500; }
-    .chart-frame { @apply mx-auto h-56 w-full max-w-xs; }
-    .legend-dot { @apply inline-block h-3 w-3 rounded-full; }
-    .pill { @apply rounded-full px-2 py-1 text-xs font-semibold; }
+    .card {
+        @apply rounded-[22px] border border-line bg-surface shadow-soft;
+    }
+
+    .card-muted {
+        @apply rounded-[22px] border border-line bg-surface-muted;
+    }
+
+    .eyebrow {
+        @apply text-xs font-semibold uppercase tracking-[0.18em] text-savings;
+    }
+
+    .eyebrow-income {
+        @apply text-xs font-semibold uppercase tracking-[0.18em] text-income;
+    }
+
+    .eyebrow-expense {
+        @apply text-xs font-semibold uppercase tracking-[0.18em] text-expense;
+    }
+
+    .section-title {
+        @apply font-display text-xl font-semibold tracking-tight text-ink;
+    }
+
+    .btn-primary {
+        @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-[14px] border border-transparent bg-primary px-5 py-3 font-display text-sm font-semibold text-[#2F2745] shadow-sm transition hover:bg-[#9C8CD6] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60;
+    }
+
+    .btn-secondary {
+        @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-[14px] border border-line bg-surface px-5 py-3 font-display text-sm font-semibold text-ink transition hover:border-primary hover:bg-primary-soft active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60;
+    }
+
+    .btn-quiet {
+        @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-[14px] px-4 py-2 text-sm font-semibold text-ink-muted transition hover:bg-surface-muted hover:text-ink;
+    }
+
+    .btn-danger {
+        @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-[14px] border border-expense/30 bg-surface px-4 py-2 text-sm font-semibold text-expense transition hover:bg-peach disabled:cursor-not-allowed disabled:opacity-60;
+    }
+
+    .input {
+        @apply block w-full rounded-[13px] border-line bg-surface px-4 py-3 text-base text-ink shadow-sm transition placeholder:text-ink-muted/80 focus:border-primary focus:ring-primary;
+    }
+
+    .input-lg {
+        @apply block w-full rounded-[14px] border-line bg-surface px-4 py-4 font-display text-2xl font-semibold tabular-nums text-ink shadow-sm transition placeholder:text-ink-muted/60 focus:border-primary focus:ring-primary;
+    }
+
+    .field-label {
+        @apply block text-sm font-semibold text-ink;
+    }
+
+    .field-help {
+        @apply text-xs leading-5 text-ink-muted;
+    }
+
+    .pill {
+        @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold;
+    }
+
+    .pill-active {
+        @apply bg-mint text-income;
+    }
+
+    .pill-inactive {
+        @apply bg-surface-muted text-ink-muted;
+    }
+
+    .nav-pill {
+        @apply rounded-[12px] px-3.5 py-2 text-sm font-semibold transition;
+    }
+
+    .nav-pill-active {
+        @apply bg-primary-soft text-[#5F4D96];
+    }
+
+    .nav-pill-idle {
+        @apply text-ink-muted hover:bg-surface-muted hover:text-ink;
+    }
+
+    .amount {
+        @apply font-display tabular-nums tracking-tight;
+    }
+
+    .chart-frame {
+        @apply mx-auto h-56 w-full max-w-[260px];
+    }
+
+    .legend-dot {
+        @apply inline-block h-2.5 w-2.5 shrink-0 rounded-full;
+    }
+
+    .segmented {
+        @apply inline-flex gap-1 rounded-[14px] bg-surface-muted p-1 text-sm font-semibold;
+    }
+
+    .segmented-item {
+        @apply inline-flex min-h-9 items-center justify-center rounded-[10px] px-3.5 py-2 text-ink-muted transition;
+    }
+
+    .segmented-item-active {
+        @apply bg-surface text-[#5F4D96] shadow-sm;
+    }
+
+    .data-row {
+        @apply flex items-center justify-between gap-4 border-b border-line py-4 last:border-0;
+    }
 }

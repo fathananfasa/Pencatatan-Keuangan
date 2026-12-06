@@ -1,33 +1,92 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <div><p class="text-sm font-medium uppercase tracking-[0.18em] text-teal-600">Catatan</p><h2 class="text-2xl font-semibold text-slate-900">Transaksi</h2></div>
-            <a href="{{ route('transactions.create') }}" class="inline-flex items-center justify-center rounded-xl bg-teal-700 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-800">+ Catat transaksi</a>
-        </div>
+        <x-page-header eyebrow="Catatan" title="Transaksi">
+            <x-slot:actions>
+                <a href="{{ route('transactions.create') }}" class="btn-primary w-full sm:w-auto">
+                    <x-icon name="plus" class="h-4 w-4" />
+                    Catat transaksi
+                </a>
+            </x-slot:actions>
+        </x-page-header>
     </x-slot>
 
-    <div class="mx-auto grid max-w-5xl gap-6 px-4 py-8 sm:px-6 lg:px-8">
-        @if(session('status'))<div class="rounded-xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">{{ session('status') }}</div>@endif
+    <div class="grid gap-6">
+        @if(session('status'))
+            <div class="flex items-center gap-2 rounded-[14px] border border-mint bg-mint/60 px-4 py-3 text-sm font-semibold text-income" role="status">
+                <x-icon name="check" class="h-4 w-4 shrink-0" />
+                {{ session('status') }}
+            </div>
+        @endif
+
         <div class="grid gap-4 sm:grid-cols-2">
-            <div class="rounded-2xl bg-emerald-50 p-5"><p class="text-sm text-emerald-700">Pemasukan bulan ini</p><p class="mt-2 text-2xl font-bold text-emerald-800">Rp{{ number_format($summary['income'], 0, ',', '.') }}</p></div>
-            <div class="rounded-2xl bg-rose-50 p-5"><p class="text-sm text-rose-700">Pengeluaran bulan ini</p><p class="mt-2 text-2xl font-bold text-rose-800">Rp{{ number_format($summary['expense'], 0, ',', '.') }}</p></div>
+            <x-metric-card label="Pemasukan bulan ini" :amount="\App\Support\Rupiah::format($summary['income'])" tone="mint" />
+            <x-metric-card label="Pengeluaran bulan ini" :amount="\App\Support\Rupiah::format($summary['expense'])" tone="peach" />
         </div>
-        <div class="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-            <form method="GET" class="flex items-center gap-3"><label for="month" class="text-sm font-medium text-slate-600">Bulan</label><input id="month" name="month" type="month" value="{{ $month }}" onchange="this.form.submit()" class="rounded-xl border-slate-200 text-sm focus:border-teal-500 focus:ring-teal-500"><input type="hidden" name="type" value="{{ $type }}"></form>
-            <nav class="flex gap-1 rounded-xl bg-slate-100 p-1 text-sm font-semibold">
-                @foreach(['all' => 'Semua', 'expense' => 'Keluar', 'income' => 'Masuk'] as $value => $label)<a href="{{ route('transactions.index', ['month' => $month, 'type' => $value]) }}" class="rounded-lg px-3 py-2 {{ $type === $value ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-500' }}">{{ $label }}</a>@endforeach
+
+        <div class="card flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <form method="GET" class="flex items-center gap-3">
+                <label for="month" class="text-sm font-semibold text-ink-muted">Bulan</label>
+                <div class="relative">
+                    <select id="month" name="month" onchange="this.form.submit()" class="input min-w-[11.5rem] appearance-none py-2.5 pl-10 pr-9 text-sm font-semibold">
+                        @foreach($monthOptions as $value => $label)
+                            <option value="{{ $value }}" @selected($value === $month)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                    <x-icon name="calendar" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-savings" />
+                    <x-icon name="chevron-down" class="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+                </div>
+                <input type="hidden" name="type" value="{{ $type }}">
+            </form>
+
+            <nav class="segmented" aria-label="Filter jenis transaksi">
+                @foreach(['all' => 'Semua', 'expense' => 'Keluar', 'income' => 'Masuk'] as $value => $label)
+                    <a href="{{ route('transactions.index', ['month' => $month, 'type' => $value]) }}" @if($type === $value) aria-current="page" @endif class="segmented-item {{ $type === $value ? 'segmented-item-active' : 'hover:text-ink' }}">{{ $label }}</a>
+                @endforeach
             </nav>
         </div>
-        <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+
+        <div class="card overflow-hidden">
             @forelse($transactions as $transaction)
-                <div class="flex flex-col gap-3 border-b border-slate-100 p-5 last:border-0 sm:flex-row sm:items-center sm:justify-between">
-                    <div class="flex items-start gap-3"><div class="mt-1 h-2.5 w-2.5 rounded-full {{ $transaction->type->value === 'income' ? 'bg-emerald-500' : 'bg-rose-500' }}"></div><div><p class="font-semibold text-slate-800">{{ $transaction->category->name }}</p><p class="text-sm text-slate-500">{{ $transaction->occurred_at->translatedFormat('d M Y') }}{{ $transaction->note ? ' · '.$transaction->note : '' }}</p></div></div>
-                    <div class="flex items-center justify-between gap-4 sm:justify-end"><p class="font-bold {{ $transaction->type->value === 'income' ? 'text-emerald-700' : 'text-rose-700' }}">{{ $transaction->type->value === 'income' ? '+' : '-' }}Rp{{ number_format($transaction->amount, 0, ',', '.') }}</p><div class="flex gap-2"><a href="{{ route('transactions.edit', $transaction) }}" class="text-sm font-semibold text-slate-500 hover:text-teal-700">Ubah</a><form method="POST" action="{{ route('transactions.destroy', $transaction) }}" onsubmit="return confirm('Hapus catatan ini?')">@csrf @method('DELETE')<button class="text-sm font-semibold text-rose-600 hover:text-rose-800">Hapus</button></form></div></div>
+                <div class="flex flex-col gap-3 border-b border-line px-5 py-4 last:border-0 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                    <div class="flex min-w-0 items-start gap-3">
+                        <span class="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full {{ $transaction->type->value === 'income' ? 'bg-income' : 'bg-expense' }}"></span>
+                        <div class="min-w-0">
+                            <p class="truncate font-semibold text-ink">{{ $transaction->category->name }}</p>
+                            <p class="truncate text-sm text-ink-muted">{{ $transaction->occurred_at->translatedFormat('d M Y') }}{{ $transaction->note ? ' · '.$transaction->note : '' }}</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-4 pl-6 sm:justify-end sm:pl-0">
+                        <x-amount :amount="$transaction->amount" :type="$transaction->type->value" signed />
+                        <div class="flex items-center gap-1">
+                            <a href="{{ route('transactions.edit', $transaction) }}" class="btn-quiet min-h-9 px-2.5 py-1.5">
+                                <x-icon name="pencil" class="h-4 w-4" />
+                                Ubah
+                            </a>
+                            <form method="POST" action="{{ route('transactions.destroy', $transaction) }}" onsubmit="return confirm('Hapus catatan ini?')">
+                                @csrf
+                                @method('DELETE')
+                                <button class="btn-quiet min-h-9 px-2.5 py-1.5 text-expense hover:bg-peach hover:text-expense">
+                                    <x-icon name="trash" class="h-4 w-4" />
+                                    Hapus
+                                </button>
+                            </form>
+                        </div>
+                    </div>
                 </div>
             @empty
-                <div class="grid place-items-center gap-2 px-6 py-16 text-center"><p class="text-lg font-semibold text-slate-800">Belum ada catatan</p><p class="text-sm text-slate-500">Mulai catat agar pengeluaran Anda tidak hilang dari radar.</p><a href="{{ route('transactions.create') }}" class="mt-3 rounded-xl bg-teal-700 px-4 py-3 text-sm font-semibold text-white">Catat sekarang</a></div>
+                <x-empty-state title="Belum ada catatan" description="Mulai catat agar pengeluaranmu tidak hilang dari radar.">
+                    <x-slot:action>
+                        <a href="{{ route('transactions.create') }}" class="btn-primary mt-2">Catat sekarang</a>
+                    </x-slot:action>
+                </x-empty-state>
             @endforelse
         </div>
-        {{ $transactions->links() }}
+
+        @if($transactions->hasPages())
+            <div class="rounded-[14px] border border-line bg-surface px-4 py-2">
+                {{ $transactions->links() }}
+            </div>
+        @endif
     </div>
 </x-app-layout>

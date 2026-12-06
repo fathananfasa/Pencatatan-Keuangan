@@ -1,9 +1,116 @@
 <x-app-layout>
-    <x-slot name="header"><div class="flex items-center justify-between"><div><p class="text-sm font-medium uppercase tracking-[0.18em] text-teal-600">Moneyflow</p><h2 class="text-2xl font-semibold text-slate-900">Kelola kategori</h2></div><a href="{{ route('dashboard') }}" class="text-sm font-semibold text-teal-700">Dashboard →</a></div></x-slot>
-    <div class="mx-auto grid max-w-4xl gap-6 px-4 py-8 sm:px-6 lg:px-8">
-        @if(session('status'))<div class="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{{ session('status') }}</div>@endif
-        @if($errors->any())<div class="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">{{ $errors->first() }}</div>@endif
-        <section class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm"><h3 class="text-lg font-semibold text-slate-900">Tambah kategori</h3><form method="POST" action="{{ route('categories.store') }}" class="mt-5 grid gap-4 sm:grid-cols-2">@csrf<div><label for="name" class="text-sm font-semibold text-slate-700">Nama</label><input id="name" name="name" value="{{ old('name') }}" required maxlength="50" class="mt-2 w-full rounded-xl border-slate-200 focus:border-teal-500 focus:ring-teal-500"></div><div><label for="type" class="text-sm font-semibold text-slate-700">Jenis</label><select id="type" name="type" required class="mt-2 w-full rounded-xl border-slate-200 focus:border-teal-500 focus:ring-teal-500"><option value="expense">Pengeluaran</option><option value="income">Pemasukan</option></select></div><div class="sm:col-span-2"><label for="keywords" class="text-sm font-semibold text-slate-700">Sinonim</label><input id="keywords" name="keywords" value="{{ old('keywords') }}" placeholder="contoh: kucing, vet, hewan" class="mt-2 w-full rounded-xl border-slate-200 focus:border-teal-500 focus:ring-teal-500"><p class="mt-1 text-xs text-slate-500">Pisahkan dengan koma agar voice parser lebih mudah mengenali kategori.</p></div><div class="sm:col-span-2 sm:flex sm:justify-end"><button class="rounded-xl bg-teal-700 px-5 py-3 text-sm font-semibold text-white hover:bg-teal-800">Tambah kategori</button></div></form></section>
-        @foreach(['expense' => 'Pengeluaran', 'income' => 'Pemasukan'] as $type => $label)<section class="rounded-3xl border border-slate-200 bg-white shadow-sm"><div class="border-b border-slate-100 p-6"><h3 class="text-lg font-semibold text-slate-900">{{ $label }}</h3></div><div class="grid divide-y divide-slate-100">@forelse($categories->where('type.value', $type) as $category)<div class="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between"><div><div class="flex items-center gap-3"><h4 class="font-semibold text-slate-800">{{ $category->name }}</h4><span class="rounded-full px-2 py-1 text-xs font-semibold {{ $category->is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500' }}">{{ $category->is_active ? 'Aktif' : 'Nonaktif' }}</span></div><p class="mt-1 text-sm text-slate-500">{{ $category->transactions_count }} transaksi @if($category->keywords) · {{ implode(', ', $category->keywords) }}@endif</p></div><div class="flex flex-wrap gap-2"><form method="POST" action="{{ route('categories.update', $category) }}">@csrf @method('PUT')<input type="hidden" name="name" value="{{ $category->name }}"><input type="hidden" name="type" value="{{ $category->type->value }}"><input type="hidden" name="is_active" value="{{ $category->is_active ? 0 : 1 }}"><input type="hidden" name="keywords" value="{{ implode(', ', $category->keywords ?? []) }}"><button class="rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 hover:border-teal-300 hover:text-teal-700">{{ $category->is_active ? 'Nonaktifkan' : 'Aktifkan' }}</button></form>@if($category->transactions_count === 0)<form method="POST" action="{{ route('categories.destroy', $category) }}" onsubmit="return confirm('Hapus kategori ini?')">@csrf @method('DELETE')<button class="rounded-xl border border-rose-200 px-3 py-2 text-sm font-semibold text-rose-600 hover:bg-rose-50">Hapus</button></form>@endif</div></div>@empty<x-empty-state title="Belum ada kategori custom" description="Tambahkan kategori yang sesuai dengan kebiasaanmu." />@endforelse</div></section>@endforeach
+    <x-slot name="header">
+        <x-page-header eyebrow="Moneyflow" title="Kelola kategori">
+            <x-slot:actions>
+                <a href="{{ route('dashboard') }}" class="btn-quiet">
+                    <x-icon name="arrow-left" class="h-4 w-4" />
+                    Dashboard
+                </a>
+            </x-slot:actions>
+        </x-page-header>
+    </x-slot>
+
+    <div class="mx-auto grid max-w-4xl gap-6">
+        @if(session('status'))
+            <div class="flex items-center gap-2 rounded-[14px] border border-mint bg-mint/60 px-4 py-3 text-sm font-semibold text-income" role="status">
+                <x-icon name="check" class="h-4 w-4 shrink-0" />
+                {{ session('status') }}
+            </div>
+        @endif
+
+        @if($errors->any())
+            <div class="flex items-start gap-2 rounded-[14px] border border-expense/30 bg-peach px-4 py-3 text-sm font-semibold text-expense" role="alert">
+                <x-icon name="alert" class="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{{ $errors->first() }}</span>
+            </div>
+        @endif
+
+        <section class="card p-6 sm:p-8" aria-labelledby="add-category-heading">
+            <h2 id="add-category-heading" class="font-display text-lg font-semibold text-ink">Tambah kategori</h2>
+            <p class="mt-1 text-sm leading-6 text-ink-muted">Kategori baru langsung tersedia untuk catatan manual dan pencocokan suara.</p>
+
+            <form method="POST" action="{{ route('categories.store') }}" class="mt-6 grid gap-5 sm:grid-cols-2">
+                @csrf
+
+                <div class="grid gap-2">
+                    <label for="name" class="field-label">Nama</label>
+                    <input id="name" name="name" value="{{ old('name') }}" required maxlength="50" class="input">
+                </div>
+
+                <div class="grid gap-2">
+                    <label for="type" class="field-label">Jenis</label>
+                    <select id="type" name="type" required class="input">
+                        <option value="expense" @selected(old('type') === 'expense')>Pengeluaran</option>
+                        <option value="income" @selected(old('type') === 'income')>Pemasukan</option>
+                    </select>
+                </div>
+
+                <div class="grid gap-2 sm:col-span-2">
+                    <label for="keywords" class="field-label">Sinonim <span class="font-normal text-ink-muted">(opsional)</span></label>
+                    <input id="keywords" name="keywords" value="{{ old('keywords') }}" placeholder="contoh: kucing, vet, hewan" class="input">
+                    <p class="field-help">Pisahkan dengan koma agar voice parser lebih mudah mengenali kategori.</p>
+                </div>
+
+                <div class="flex justify-end sm:col-span-2">
+                    <button class="btn-primary w-full sm:w-auto">
+                        <x-icon name="plus" class="h-4 w-4" />
+                        Tambah kategori
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        @foreach(['expense' => 'Pengeluaran', 'income' => 'Pemasukan'] as $type => $label)
+            <section class="card overflow-hidden" aria-labelledby="category-{{ $type }}-heading">
+                <div class="flex items-center justify-between gap-4 border-b border-line px-6 py-5">
+                    <h2 id="category-{{ $type }}-heading" class="font-display text-lg font-semibold text-ink">{{ $label }}</h2>
+                    <span class="pill {{ $type === 'expense' ? 'bg-peach text-expense' : 'bg-mint text-income' }}">{{ $categories->where('type.value', $type)->count() }} kategori</span>
+                </div>
+
+                <div class="grid">
+                    @forelse($categories->where('type.value', $type) as $category)
+                        <div class="flex flex-col gap-4 border-b border-line px-6 py-5 last:border-0 sm:flex-row sm:items-center sm:justify-between">
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-2.5">
+                                    <h3 class="font-semibold text-ink">{{ $category->name }}</h3>
+                                    <span class="pill {{ $category->is_active ? 'pill-active' : 'pill-inactive' }}">{{ $category->is_active ? 'Aktif' : 'Nonaktif' }}</span>
+                                </div>
+                                <p class="mt-1.5 text-sm leading-6 text-ink-muted">
+                                    {{ $category->transactions_count }} transaksi
+                                    @if($category->keywords)
+                                        · {{ implode(', ', $category->keywords) }}
+                                    @endif
+                                </p>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-2">
+                                <form method="POST" action="{{ route('categories.update', $category) }}" @if($category->is_active) onsubmit="return confirm('Nonaktifkan kategori ini? Transaksi lama tetap tersimpan.')" @endif>
+                                    @csrf
+                                    @method('PUT')
+                                    <input type="hidden" name="name" value="{{ $category->name }}">
+                                    <input type="hidden" name="type" value="{{ $category->type->value }}">
+                                    <input type="hidden" name="is_active" value="{{ $category->is_active ? 0 : 1 }}">
+                                    <input type="hidden" name="keywords" value="{{ implode(', ', $category->keywords ?? []) }}">
+                                    <button class="btn-secondary min-h-9 px-3 py-1.5">{{ $category->is_active ? 'Nonaktifkan' : 'Aktifkan' }}</button>
+                                </form>
+
+                                @if($category->transactions_count === 0)
+                                    <form method="POST" action="{{ route('categories.destroy', $category) }}" onsubmit="return confirm('Hapus kategori ini?')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button class="btn-danger min-h-9 px-3 py-1.5">
+                                            <x-icon name="trash" class="h-4 w-4" />
+                                            Hapus
+                                        </button>
+                                    </form>
+                                @endif
+                            </div>
+                        </div>
+                    @empty
+                        <x-empty-state title="Belum ada kategori custom" description="Kategori bawaan sudah tersedia. Tambahkan kategori baru bila perlu." />
+                    @endforelse
+                </div>
+            </section>
+        @endforeach
     </div>
 </x-app-layout>
