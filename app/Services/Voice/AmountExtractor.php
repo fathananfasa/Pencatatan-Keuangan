@@ -359,10 +359,70 @@ class AmountExtractor
         $last = $current[count($current) - 1];
 
         if ($last['kind'] === 'number' && $token['kind'] === 'number') {
+            if ($this->isThousandGroupPair($last, $token)) {
+                return false;
+            }
+
             return $this->isBareNumber($token, $next);
         }
 
         return $this->hasMarker($current) && $this->isBareNumber($token, $next);
+    }
+
+    /**
+     * Speech recognition often returns thousands as space-separated groups,
+     * such as "573 355" for 573.355. Join those groups instead of treating
+     * each one as a separate candidate.
+     *
+     * @param  array{text: string, start: int, end: int, kind: string, value: ?float, boost: bool}  $last
+     * @param  array{text: string, start: int, end: int, kind: string, value: ?float, boost: bool}  $token
+     */
+    private function isThousandGroupPair(array $last, array $token): bool
+    {
+        return $this->isPlainDigitGroup($last)
+            && $this->isPlainDigitGroup($token)
+            && mb_strlen($last['text']) <= 3
+            && mb_strlen($token['text']) === 3;
+    }
+
+    /**
+     * @param  array{text: string, start: int, end: int, kind: string, value: ?float, boost: bool}  $token
+     */
+    private function isPlainDigitGroup(array $token): bool
+    {
+        return $token['kind'] === 'number'
+            && $token['boost'] === false
+            && preg_match('/^\d{1,3}$/', $token['text']) === 1;
+    }
+
+    /**
+     * Concatenate space-separated digit groups ("573 355" -> 573355) when the
+     * span is a pure thousands grouping. Returns null when the span does not
+     * follow that shape, so other number handling stays in charge.
+     *
+     * @param  list<array{text: string, start: int, end: int, kind: string, value: ?float, boost: bool}>  $span
+     */
+    private function groupedDigitValue(array $span): ?float
+    {
+        $groups = array_values(array_filter($span, fn (array $token): bool => $token['kind'] !== 'currency'));
+
+        if (count($groups) < 2) {
+            return null;
+        }
+
+        foreach ($groups as $index => $group) {
+            if (! $this->isPlainDigitGroup($group)) {
+                return null;
+            }
+
+            if ($index > 0 && mb_strlen($group['text']) !== 3) {
+                return null;
+            }
+        }
+
+        $digits = implode('', array_map(fn (array $group): string => $group['text'], $groups));
+
+        return (float) $digits;
     }
 
     /**
@@ -473,6 +533,12 @@ class AmountExtractor
         }
 
         if (! $hasWord) {
+            $grouped = $this->groupedDigitValue($span);
+
+            if ($grouped !== null) {
+                return $grouped;
+            }
+
             $total = 0.0;
 
             foreach ($span as $token) {
