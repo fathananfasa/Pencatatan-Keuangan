@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <x-page-header eyebrow="Moneyflow" title="Bulan ini">
+        <x-page-header eyebrow="Cuanlog" title="Bulan ini">
             <x-slot:actions>
                 <x-month-picker :month="$month" :options="$monthOptions" />
             </x-slot:actions>

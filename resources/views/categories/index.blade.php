@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <x-page-header eyebrow="Moneyflow" title="Kelola kategori">
+        <x-page-header eyebrow="Cuanlog" title="Kelola kategori">
             <x-slot:actions>
                 <a href="{{ route('dashboard') }}" class="btn-quiet">
                     <x-icon name="arrow-left" class="h-4 w-4" />

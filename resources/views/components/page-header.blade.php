@@ -1,4 +1,4 @@
-@props(['eyebrow' => 'Moneyflow', 'title'])
+@props(['eyebrow' => 'Cuanlog', 'title'])
 
 <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
     <div class="min-w-0">

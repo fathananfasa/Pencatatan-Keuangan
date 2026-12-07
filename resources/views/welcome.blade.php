@@ -8,13 +8,13 @@
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=nunito-sans:400,500,600,700|poppins:500,600,700&display=swap" rel="stylesheet" />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <title>Moneyflow — Catat keuangan tanpa ribet</title>
+    <title>Cuanlog — Catat keuangan tanpa ribet</title>
 </head>
 <body class="min-h-screen bg-canvas text-ink antialiased">
     <header class="mx-auto flex w-full max-w-6xl items-center justify-between gap-6 px-4 py-5 sm:px-6 lg:px-8">
         <a href="/" class="flex items-center gap-2.5 rounded-[12px]">
             <span class="grid h-10 w-10 place-items-center rounded-[13px] bg-primary-soft font-display text-lg font-semibold text-[#5F4D96]">M</span>
-            <span class="font-display text-xl font-semibold tracking-tight text-ink">Moneyflow</span>
+            <span class="font-display text-xl font-semibold tracking-tight text-ink">Cuanlog</span>
         </a>
         <nav class="flex items-center gap-2" aria-label="Navigasi halaman">
             @auth
@@ -32,7 +32,7 @@
         <section>
             <p class="eyebrow">Catat seketika</p>
             <h1 class="mt-3 max-w-xl font-display text-4xl font-semibold leading-[1.12] tracking-tight text-ink sm:text-5xl">Keuangan lebih jelas, tanpa ribet mencatat.</h1>
-            <p class="mt-5 max-w-lg text-base leading-7 text-ink-muted">Ucapkan pengeluaranmu, atau catat manual. Moneyflow merapikan pemasukan, pengeluaran, dan sisa bulan ini dalam satu tempat.</p>
+            <p class="mt-5 max-w-lg text-base leading-7 text-ink-muted">Ucapkan pengeluaranmu, atau catat manual. Cuanlog merapikan pemasukan, pengeluaran, dan sisa bulan ini dalam satu tempat.</p>
 
             <div class="mt-8 flex flex-col gap-3 sm:flex-row">
                 <a href="{{ auth()->check() ? route('dashboard') : route('login') }}" class="btn-primary w-full sm:w-auto">
@@ -62,7 +62,7 @@
             <p class="mt-3 text-xs text-ink-muted">Gambaran ringkasan bulanan. Data di aplikasi mengikuti catatanmu sendiri.</p>
         </section>
 
-        <section class="relative" aria-label="Gambaran antarmuka Moneyflow">
+        <section class="relative" aria-label="Gambaran antarmuka Cuanlog">
             <div class="card overflow-hidden">
                 <div class="flex items-center justify-between border-b border-line px-5 py-4">
                     <div class="flex items-center gap-2.5">
@@ -118,7 +118,7 @@
 
     <footer class="border-t border-line bg-surface">
         <div class="mx-auto flex w-full max-w-6xl flex-col gap-2 px-4 py-6 text-sm text-ink-muted sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-            <p>Moneyflow — catatan keuangan pribadi.</p>
+            <p>Cuanlog — catatan keuangan pribadi.</p>
             <p>Dibuat untuk pencatatan yang lebih tenang.</p>
         </div>
     </footer>

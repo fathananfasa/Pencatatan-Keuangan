@@ -1,6 +1,6 @@
-# Moneyflow
+# Cuanlog
 
-Moneyflow adalah aplikasi laporan keuangan pribadi berbasis Laravel yang membantu pengguna mencatat pemasukan dan pengeluaran melalui ketikan atau suara, lalu memahami pola pengeluaran bulanan.
+Cuanlog adalah aplikasi laporan keuangan pribadi berbasis Laravel yang membantu pengguna mencatat pemasukan dan pengeluaran melalui ketikan atau suara, lalu memahami pola pengeluaran bulanan.
 
 ## Fitur
 
@@ -47,7 +47,7 @@ Moneyflow adalah aplikasi laporan keuangan pribadi berbasis Laravel yang membant
    DB_CONNECTION=pgsql
    DB_HOST=127.0.0.1
    DB_PORT=5432
-   DB_DATABASE=moneyflow
+   DB_DATABASE=Cuanlog
    DB_USERNAME=postgres
    DB_PASSWORD=
    ```
@@ -102,4 +102,4 @@ Pengembangan saat ini menggunakan SQLite untuk test otomatis. PostgreSQL tetap m
 
 ## Lisensi
 
-Moneyflow menggunakan lisensi MIT.
+Cuanlog menggunakan lisensi MIT.
